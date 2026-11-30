@@ -75,13 +75,18 @@ td.quad{text-align:left}
 .snap th,.snap td{position:static!important}
 .snap .tablebox{max-height:none;overflow:visible}
 details.guide{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:14px}
-details.guide>summary{cursor:pointer;padding:10px 14px;font-weight:600;list-style:none;display:flex;align-items:center;gap:8px}
+details.guide>summary{cursor:pointer;padding:10px 14px;font-weight:600;list-style:none;display:block}
 details.guide>summary::-webkit-details-marker{display:none}
-details.guide>summary::before{content:"▸";color:var(--accent);transition:transform .15s}
+details.guide>summary::before{content:"▸";display:inline-block;margin-right:8px;color:var(--accent);transition:transform .15s}
 details.guide[open]>summary::before{transform:rotate(90deg)}
 details.guide>summary .dim{font-weight:400;font-size:12.5px}
 .gbody{padding:0 14px 14px;font-size:13.5px;line-height:1.6}
-.gbody>p{margin:0 0 10px}
+.gbody p:first-child{margin:0 0 10px}
+.glang{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:10px}
+.glang button{border:0;border-radius:0;padding:5px 14px;font-size:13px;background:var(--card);color:var(--muted)}
+.glang button+button{border-left:1px solid var(--line)}
+.glang button.on{background:var(--accent);color:var(--card);font-weight:600}
+.guide[data-lang="en"] .gl-th,.guide[data-lang="th"] .gl-en{display:none}
 .ggrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
 .gsec{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg)}
 .gsec h3{margin:0 0 2px;font-size:14.5px;color:var(--accent)}
@@ -114,53 +119,104 @@ details.guide>summary .dim{font-weight:400;font-size:12.5px}
     </div>
   </div>
   <div class="warn" id="warn"></div>
-  <details class="guide" id="guide">
-    <summary>User Guide <span class="dim">· how to read this dashboard</span></summary>
+  <details class="guide" id="guide" data-lang="en">
+    <summary>User Guide <span class="dim">· คู่มือการใช้งาน · how to read this dashboard</span></summary>
     <div class="gbody">
-      <p>The Short Sell Dashboard analyses short-selling behaviour in the Thai stock market across 4 main dimensions, matching the 4 column groups of the table.</p>
-      <div class="ggrid">
-        <div class="gsec">
-          <h3>01. Short Activity</h3>
-          <div class="what">Unusual short selling: how heavily each stock is being shorted</div>
-          <p>The key measure is <b>Z-Score (10D)</b>, which compares the day's short sale volume with the stock's own last 10 trading days. This figure is not shown directly on the stock exchange's website.</p>
-          <ul>
-            <li><b>Z-Score &gt; 2:</b> unusually heavily shorted</li>
-            <li><b>Z-Score near 0:</b> shorted at a normal level</li>
-            <li><b>Z-Score negative:</b> shorted less than usual</li>
-          </ul>
-          <p>Its strength is finding unusual short activity without worrying about differences in size and liquidity between stocks.</p>
+      <div class="glang" role="group" aria-label="Guide language"><button type="button" data-l="en">English</button><button type="button" data-l="th">ไทย</button></div>
+      <div class="gl-en" lang="en">
+        <p>The Short Sell Dashboard analyses short-selling behaviour in the Thai stock market across 4 main dimensions, matching the 4 column groups of the table.</p>
+        <div class="ggrid">
+          <div class="gsec">
+            <h3>01. Short Activity</h3>
+            <div class="what">Unusual short selling: how heavily each stock is being shorted</div>
+            <p>The key measure is <b>Z-Score (10D)</b>, which compares the day's short sale volume with the stock's own last 10 trading days. This figure is not shown directly on the stock exchange's website.</p>
+            <ul>
+              <li><b>Z-Score &gt; 2:</b> unusually heavily shorted</li>
+              <li><b>Z-Score near 0:</b> shorted at a normal level</li>
+              <li><b>Z-Score negative:</b> shorted less than usual</li>
+            </ul>
+            <p>Its strength is finding unusual short activity without worrying about differences in size and liquidity between stocks.</p>
+          </div>
+          <div class="gsec">
+            <h3>02. Short Positioning</h3>
+            <div class="what">Change in the accumulated (outstanding) short position</div>
+            <p>Tracks the change in the Outstanding Short Position through <b>Change (%)</b> compared with the previous trading day.</p>
+            <ul>
+              <li><b>Change (%) positive:</b> the accumulated short position increased</li>
+              <li><b>Change (%) negative:</b> the accumulated short position decreased</li>
+            </ul>
+            <p>Even if a stock is heavily shorted during the day, that does not always mean the accumulated short position increases.</p>
+          </div>
+          <div class="gsec">
+            <h3>03. Price Reaction</h3>
+            <div class="what">How the price responds</div>
+            <p>Analyses the change in the stock price together with the change in the accumulated short position, in 4 patterns:</p>
+            <table class="gtbl">
+              <thead><tr><th>Price</th><th>Short Position</th><th>Interpretation</th></tr></thead>
+              <tbody>
+                <tr><td class="ar up">↑</td><td class="ar">↑</td><td><span class="qt q2">Short Absorption</span> strong buying pressure even as short positions increase</td></tr>
+                <tr><td class="ar up">↑</td><td class="ar">↓</td><td><span class="qt q1">Covering Rally</span> the price rise is consistent with short covering (buy-backs)</td></tr>
+                <tr><td class="ar down">↓</td><td class="ar">↑</td><td><span class="qt q4">Short Build Up</span> short positions build up, consistent with the falling price</td></tr>
+                <tr><td class="ar down">↓</td><td class="ar">↓</td><td><span class="qt q3">Weak Demand</span> short positions fall, but the price is still weak</td></tr>
+              </tbody>
+            </table>
+            <p>This is a framework for interpreting market behaviour, not a direct buy or sell signal.</p>
+          </div>
+          <div class="gsec">
+            <h3>04. Crowding Risk</h3>
+            <div class="what">Risk from crowded short positions</div>
+            <p>Uses <b>Days to Cover (DTC)</b> to estimate how many days of normal trading volume it would take to close all short positions.</p>
+            <span class="formula">Days to Cover = Outstanding Short Volume ÷ Average Trading Volume (20D)</span>
+            <p>The higher the DTC, the tighter the liquidity for closing positions, and the greater the risk of a Short Squeeze if short sellers rush to buy back at the same time.</p>
+          </div>
         </div>
-        <div class="gsec">
-          <h3>02. Short Positioning</h3>
-          <div class="what">Change in the accumulated (outstanding) short position</div>
-          <p>Tracks the change in the Outstanding Short Position through <b>Change (%)</b> compared with the previous trading day.</p>
-          <ul>
-            <li><b>Change (%) positive:</b> the accumulated short position increased</li>
-            <li><b>Change (%) negative:</b> the accumulated short position decreased</li>
-          </ul>
-          <p>Even if a stock is heavily shorted during the day, that does not always mean the accumulated short position increases.</p>
-        </div>
-        <div class="gsec">
-          <h3>03. Price Reaction</h3>
-          <div class="what">How the price responds</div>
-          <p>Analyses the change in the stock price together with the change in the accumulated short position, in 4 patterns:</p>
-          <table class="gtbl">
-            <thead><tr><th>Price</th><th>Short Position</th><th>Interpretation</th></tr></thead>
-            <tbody>
-              <tr><td class="ar up">↑</td><td class="ar">↑</td><td><span class="qt q2">Short Absorption</span> strong buying pressure even as short positions increase</td></tr>
-              <tr><td class="ar up">↑</td><td class="ar">↓</td><td><span class="qt q1">Covering Rally</span> the price rise is consistent with short covering (buy-backs)</td></tr>
-              <tr><td class="ar down">↓</td><td class="ar">↑</td><td><span class="qt q4">Short Build Up</span> short positions build up, consistent with the falling price</td></tr>
-              <tr><td class="ar down">↓</td><td class="ar">↓</td><td><span class="qt q3">Weak Demand</span> short positions fall, but the price is still weak</td></tr>
-            </tbody>
-          </table>
-          <p>This is a framework for interpreting market behaviour, not a direct buy or sell signal.</p>
-        </div>
-        <div class="gsec">
-          <h3>04. Crowding Risk</h3>
-          <div class="what">Risk from crowded short positions</div>
-          <p>Uses <b>Days to Cover (DTC)</b> to estimate how many days of normal trading volume it would take to close all short positions.</p>
-          <span class="formula">Days to Cover = Outstanding Short Volume ÷ Average Trading Volume (20D)</span>
-          <p>The higher the DTC, the tighter the liquidity for closing positions, and the greater the risk of a Short Squeeze if short sellers rush to buy back at the same time.</p>
+      </div>
+      <div class="gl-th" lang="th">
+        <p>Short Sell Dashboard เป็นเครื่องมือวิเคราะห์พฤติกรรมการขายชอร์ตในตลาดหุ้นไทย โดยแบ่งการวิเคราะห์ออกเป็น 4 มิติหลัก ตรงกับ 4 กลุ่มคอลัมน์ของตาราง</p>
+        <div class="ggrid">
+          <div class="gsec">
+            <h3>01. Short Activity</h3>
+            <div class="what">ความผิดปกติของการขายชอร์ต: ใช้ดูว่าหุ้นแต่ละตัวถูกขายชอร์ตมากน้อยเพียงใด</div>
+            <p>ตัวชี้วัดสำคัญคือ <b>Z-Score (10D)</b> ซึ่งเปรียบเทียบปริมาณการขายชอร์ตกับข้อมูลย้อนหลัง 10 วันทำการของหุ้นตัวนั้นเอง เป็นข้อมูลที่ไม่มีแสดงโดยตรงบนเว็บไซต์ตลาดหลักทรัพย์</p>
+            <ul>
+              <li><b>Z-Score &gt; 2:</b> ถูก Short มากผิดปกติ</li>
+              <li><b>Z-Score ใกล้ 0:</b> ถูก Short ในระดับปกติ</li>
+              <li><b>Z-Score ติดลบ:</b> ถูก Short น้อยกว่าปกติ</li>
+            </ul>
+            <p>จุดเด่นคือสามารถค้นหาหุ้นที่มี Short Activity ผิดปกติได้ โดยไม่ต้องกังวลเรื่องความแตกต่างของขนาดและสภาพคล่องระหว่างหุ้น</p>
+          </div>
+          <div class="gsec">
+            <h3>02. Short Positioning</h3>
+            <div class="what">การเปลี่ยนแปลงสถานะสะสม</div>
+            <p>ใช้ติดตามการเปลี่ยนแปลงของ Outstanding Short Position ผ่าน <b>Change (%)</b> เมื่อเทียบกับวันทำการก่อนหน้า</p>
+            <ul>
+              <li><b>Change (%) เป็นบวก:</b> สถานะ Short สะสมเพิ่มขึ้น</li>
+              <li><b>Change (%) เป็นลบ:</b> สถานะ Short สะสมลดลง</li>
+            </ul>
+            <p>แม้หุ้นจะถูกขายชอร์ตระหว่างวันจำนวนมาก แต่ไม่ได้หมายความว่าสถานะ Short สะสมจะเพิ่มขึ้นเสมอไป</p>
+          </div>
+          <div class="gsec">
+            <h3>03. Price Reaction</h3>
+            <div class="what">การตอบสนองของราคา</div>
+            <p>ใช้วิเคราะห์การเปลี่ยนแปลงของราคาหุ้นร่วมกับการเปลี่ยนแปลงของสถานะ Short สะสม โดยแบ่งออกเป็น 4 รูปแบบ</p>
+            <table class="gtbl">
+              <thead><tr><th>ราคา</th><th>Short Position</th><th>การตีความ</th></tr></thead>
+              <tbody>
+                <tr><td class="ar up">↑</td><td class="ar">↑</td><td><span class="qt q2">Short Absorption</span> แรงซื้อแข็งแกร่ง แม้สถานะ Short เพิ่มขึ้น</td></tr>
+                <tr><td class="ar up">↑</td><td class="ar">↓</td><td><span class="qt q1">Covering Rally</span> ราคาขึ้นสอดคล้องกับการซื้อคืน</td></tr>
+                <tr><td class="ar down">↓</td><td class="ar">↑</td><td><span class="qt q4">Short Build Up</span> การสะสมสถานะ Short สอดคล้องกับราคาขาลง</td></tr>
+                <tr><td class="ar down">↓</td><td class="ar">↓</td><td><span class="qt q3">Weak Demand</span> แม้สถานะ Short ลดลง แต่ราคายังอ่อนแอ</td></tr>
+              </tbody>
+            </table>
+            <p>เป็นกรอบสำหรับตีความพฤติกรรมตลาด ไม่ใช่สัญญาณซื้อขายโดยตรง</p>
+          </div>
+          <div class="gsec">
+            <h3>04. Crowding Risk</h3>
+            <div class="what">ความเสี่ยงจากการกระจุกตัว</div>
+            <p>ใช้ <b>Days to Cover (DTC)</b> เพื่อประเมินว่าหากต้องการปิดสถานะ Short ทั้งหมด จะต้องใช้ปริมาณการซื้อขายเทียบเท่ากับกี่วันทำการ</p>
+            <span class="formula">Days to Cover = Outstanding Short Volume ÷ Average Trading Volume (20D)</span>
+            <p>ยิ่ง DTC สูง ยิ่งสะท้อนข้อจำกัดด้านสภาพคล่องในการปิดสถานะ และความเสี่ยงที่จะเกิด Short Squeeze หากมีการเร่งซื้อคืนพร้อมกัน</p>
+          </div>
         </div>
       </div>
     </div>
@@ -378,7 +434,15 @@ let INDEX;
   for(const k of ["h1","h2"]) document.documentElement.style.setProperty("--" + k, $("#" + k).getBoundingClientRect().height + "px");
   await load($("#date").value);
 })();
-try{const g=document.getElementById("guide");if(localStorage.getItem("ss-guide")==="1")g.open=true;g.addEventListener("toggle",()=>{try{localStorage.setItem("ss-guide",g.open?"1":"0")}catch(e){}})}catch(e){}
+(function(){
+  const g = document.getElementById("guide"), btns = g.querySelectorAll(".glang button");
+  const setLang = l => { g.dataset.lang = l; btns.forEach(b => b.classList.toggle("on", b.dataset.l === l)); };
+  let l = "en";
+  try { if (localStorage.getItem("ss-guide") === "1") g.open = true; l = localStorage.getItem("ss-guide-lang") || "en"; } catch(e) {}
+  setLang(l === "th" ? "th" : "en");
+  btns.forEach(b => b.addEventListener("click", () => { setLang(b.dataset.l); try { localStorage.setItem("ss-guide-lang", b.dataset.l); } catch(e) {} }));
+  g.addEventListener("toggle", () => { try { localStorage.setItem("ss-guide", g.open ? "1" : "0"); } catch(e) {} });
+})();
 </script>
 </body>
 </html>
