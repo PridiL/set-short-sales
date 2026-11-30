@@ -166,11 +166,17 @@ async function getDay(d){
   return cache[d];
 }
 
+// the day's rows with the calculated display fields
+function dayRows(){
+  const hasPrev = !!DAY.prevDate;
+  return DAY.rows.map(r => ({...r, dOS: hasPrev ? r.dOS : null, ptos: hasPrev ? r.ptos : null, dOSp: osPct(r, hasPrev),
+    qn: quadOf(r.chg, hasPrev ? r.dOS : null)}));
+}
+
 function render(){
   if(!DAY) return;
-  const q = $("#q").value.trim().toUpperCase(), all = $("#all").checked, hasPrev = !!DAY.prevDate;
-  let rows = DAY.rows.map(r => ({...r, dOS: hasPrev ? r.dOS : null, ptos: hasPrev ? r.ptos : null, dOSp: osPct(r, hasPrev),
-    qn: quadOf(r.chg, hasPrev ? r.dOS : null)}));
+  const q = $("#q").value.trim().toUpperCase(), all = $("#all").checked;
+  let rows = dayRows();
   if(!all) rows = rows.filter(r => r.tv);
   if(q) rows = rows.filter(r => r.s.includes(q));
   rows.sort((a,b) => {
@@ -180,7 +186,16 @@ function render(){
     const xn = x == null ? -Infinity : x, yn = y == null ? -Infinity : y;
     return sortDir * (xn - yn) || (b.val||0) - (a.val||0);
   });
-  $("#body").innerHTML = rows.map((r,i) => `<tr>
+  $("#body").innerHTML = rowsHtml(rows);
+  document.querySelectorAll("th.sortable").forEach(th => {
+    th.querySelector(".arr")?.remove();
+    if(th.dataset.k === sortK) th.insertAdjacentHTML("beforeend", `<span class="arr">${sortDir < 0 ? "▼" : "▲"}</span>`);
+  });
+}
+
+function rowsHtml(rows){
+  const hasPrev = !!DAY.prevDate;
+  return rows.map((r,i) => `<tr>
     <td class="rank">${i+1}</td><td class="sym">${r.s}</td>
     <td class="grp b">${n0(r.tv)}</td>
     <td class="${osCls(r.z10)}">${r.z10 == null ? "-" : sgn(r.z10, nf2.format)}</td>
@@ -195,10 +210,6 @@ function render(){
     <td class="quad">${r.qn ? `<span class="qt q${r.qn}">${QUADS[r.qn]}</span>` : `<span class="dim">-</span>`}</td>
     <td class="grp b">${r.dtc == null ? "-" : n2(r.dtc)}</td></tr>`).join("") ||
     `<tr><td colspan="14" style="text-align:center;padding:24px" class="dim">No data</td></tr>`;
-  document.querySelectorAll("th.sortable").forEach(th => {
-    th.querySelector(".arr")?.remove();
-    if(th.dataset.k === sortK) th.insertAdjacentHTML("beforeend", `<span class="arr">${sortDir < 0 ? "▼" : "▲"}</span>`);
-  });
 }
 
 function renderCards(){
@@ -235,16 +246,21 @@ function csv(){
   a.download = `SET_Short_Sales_${DAY.date}.csv`; a.click();
 }
 
+const PNG_TOP = 20;   // the PNG always shows the day's top 20 by Short Sale Value (user rule)
 async function png(){
   const btn = $("#png"), label = btn.textContent;
   btn.disabled = true; btn.textContent = "Creating image...";
   const box = document.createElement("div");
   box.className = "wrap snap";
   box.innerHTML = `<h1>SET Short Sales Dashboard · ${thDate(DAY.date)}</h1>
-    <div class="sub" style="margin-bottom:14px">Short sales by security (SET and mai) · Source: set.or.th · Prices/volume: TradingView · ${$("#gen").textContent} · pridil.github.io/set-short-sales</div>`;
+    <div class="sub" style="margin-bottom:14px">Top ${PNG_TOP} securities by Short Sale Value · Source: set.or.th · Prices/volume: TradingView · ${$("#gen").textContent} · pridil.github.io/set-short-sales</div>`;
   box.appendChild($("#cards").cloneNode(true));
   const tb = document.createElement("div"); tb.className = "tablebox";
-  tb.appendChild($("#tbl").cloneNode(true)); box.appendChild(tb);
+  const tbl = $("#tbl").cloneNode(true);
+  tbl.querySelector("tbody").innerHTML = rowsHtml(dayRows().filter(r => r.tv).sort((a,b) => (b.val||0) - (a.val||0)).slice(0, PNG_TOP));
+  tbl.querySelectorAll("th .arr").forEach(a => a.remove());
+  tbl.querySelector('th[data-k="val"]').insertAdjacentHTML("beforeend", `<span class="arr">▼</span>`);
+  tb.appendChild(tbl); box.appendChild(tb);
   box.appendChild(document.querySelector(".notes").cloneNode(true));
   document.body.appendChild(box);
   try{
