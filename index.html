@@ -74,6 +74,25 @@ td.quad{text-align:left}
 .snap{position:absolute;left:0;top:0;z-index:-1;max-width:none;padding:24px}
 .snap th,.snap td{position:static!important}
 .snap .tablebox{max-height:none;overflow:visible}
+details.guide{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:14px}
+details.guide>summary{cursor:pointer;padding:10px 14px;font-weight:600;list-style:none;display:flex;align-items:center;gap:8px}
+details.guide>summary::-webkit-details-marker{display:none}
+details.guide>summary::before{content:"▸";color:var(--accent);transition:transform .15s}
+details.guide[open]>summary::before{transform:rotate(90deg)}
+details.guide>summary .dim{font-weight:400;font-size:12.5px}
+.gbody{padding:0 14px 14px;font-size:13.5px;line-height:1.6}
+.gbody>p{margin:0 0 10px}
+.ggrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
+.gsec{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg)}
+.gsec h3{margin:0 0 2px;font-size:14.5px;color:var(--accent)}
+.gsec .what{color:var(--muted);font-size:12.5px;margin-bottom:6px}
+.gsec p{margin:6px 0}
+.gsec ul{margin:6px 0;padding-left:18px}
+.gtbl{border-collapse:collapse;width:100%;font-size:13px;margin:6px 0}
+.gtbl th,.gtbl td{position:static;white-space:normal;text-align:left;padding:4px 6px;border-bottom:1px solid var(--line);background:none;font-size:12.5px}
+.gtbl th{color:var(--muted);font-weight:600}
+.gtbl td.ar{text-align:center;font-size:15px;width:44px}
+.formula{display:block;background:var(--head);border-radius:6px;padding:6px 9px;margin:6px 0;font-weight:600}
 .warn{background:var(--carry-bg);color:var(--carry);padding:8px 12px;border-radius:8px;margin-bottom:12px;display:none}
 @media (max-width:640px){h1{font-size:18px}.card .v{font-size:17px}th,td{padding:5px 7px}}
 </style>
@@ -95,6 +114,57 @@ td.quad{text-align:left}
     </div>
   </div>
   <div class="warn" id="warn"></div>
+  <details class="guide" id="guide">
+    <summary>User Guide <span class="dim">· how to read this dashboard</span></summary>
+    <div class="gbody">
+      <p>The Short Sell Dashboard analyses short-selling behaviour in the Thai stock market across 4 main dimensions, matching the 4 column groups of the table.</p>
+      <div class="ggrid">
+        <div class="gsec">
+          <h3>01. Short Activity</h3>
+          <div class="what">Unusual short selling: how heavily each stock is being shorted</div>
+          <p>The key measure is <b>Z-Score (10D)</b>, which compares the day's short sale volume with the stock's own last 10 trading days. This figure is not shown directly on the stock exchange's website.</p>
+          <ul>
+            <li><b>Z-Score &gt; 2:</b> unusually heavily shorted</li>
+            <li><b>Z-Score near 0:</b> shorted at a normal level</li>
+            <li><b>Z-Score negative:</b> shorted less than usual</li>
+          </ul>
+          <p>Its strength is finding unusual short activity without worrying about differences in size and liquidity between stocks.</p>
+        </div>
+        <div class="gsec">
+          <h3>02. Short Positioning</h3>
+          <div class="what">Change in the accumulated (outstanding) short position</div>
+          <p>Tracks the change in the Outstanding Short Position through <b>Change (%)</b> compared with the previous trading day.</p>
+          <ul>
+            <li><b>Change (%) positive:</b> the accumulated short position increased</li>
+            <li><b>Change (%) negative:</b> the accumulated short position decreased</li>
+          </ul>
+          <p>Even if a stock is heavily shorted during the day, that does not always mean the accumulated short position increases.</p>
+        </div>
+        <div class="gsec">
+          <h3>03. Price Reaction</h3>
+          <div class="what">How the price responds</div>
+          <p>Analyses the change in the stock price together with the change in the accumulated short position, in 4 patterns:</p>
+          <table class="gtbl">
+            <thead><tr><th>Price</th><th>Short Position</th><th>Interpretation</th></tr></thead>
+            <tbody>
+              <tr><td class="ar up">↑</td><td class="ar">↑</td><td><span class="qt q2">Short Absorption</span> strong buying pressure even as short positions increase</td></tr>
+              <tr><td class="ar up">↑</td><td class="ar">↓</td><td><span class="qt q1">Covering Rally</span> the price rise is consistent with short covering (buy-backs)</td></tr>
+              <tr><td class="ar down">↓</td><td class="ar">↑</td><td><span class="qt q4">Short Build Up</span> short positions build up, consistent with the falling price</td></tr>
+              <tr><td class="ar down">↓</td><td class="ar">↓</td><td><span class="qt q3">Weak Demand</span> short positions fall, but the price is still weak</td></tr>
+            </tbody>
+          </table>
+          <p>This is a framework for interpreting market behaviour, not a direct buy or sell signal.</p>
+        </div>
+        <div class="gsec">
+          <h3>04. Crowding Risk</h3>
+          <div class="what">Risk from crowded short positions</div>
+          <p>Uses <b>Days to Cover (DTC)</b> to estimate how many days of normal trading volume it would take to close all short positions.</p>
+          <span class="formula">Days to Cover = Outstanding Short Volume ÷ Average Trading Volume (20D)</span>
+          <p>The higher the DTC, the tighter the liquidity for closing positions, and the greater the risk of a Short Squeeze if short sellers rush to buy back at the same time.</p>
+        </div>
+      </div>
+    </div>
+  </details>
   <div class="cards" id="cards"></div>
   <div class="tablebox">
     <table id="tbl">
@@ -308,6 +378,7 @@ let INDEX;
   for(const k of ["h1","h2"]) document.documentElement.style.setProperty("--" + k, $("#" + k).getBoundingClientRect().height + "px");
   await load($("#date").value);
 })();
+try{const g=document.getElementById("guide");if(localStorage.getItem("ss-guide")==="1")g.open=true;g.addEventListener("toggle",()=>{try{localStorage.setItem("ss-guide",g.open?"1":"0")}catch(e){}})}catch(e){}
 </script>
 </body>
 </html>
