@@ -109,7 +109,7 @@ td.quad{text-align:left}
         </tr>
         <tr id="h2">
           <th rowspan="2" class="sortable gl" data-k="tv">Short Sale Volume<br>(Shares)</th>
-          <th rowspan="2" class="new sortable" data-k="z10">Z-Score<br>(vs Prev 10D)</th>
+          <th rowspan="2" class="new sortable" data-k="z10">Z-Score<br>(10D incl. Today)</th>
           <th rowspan="2" class="sortable" data-k="val">Short Sale Value<br>(Baht)</th>
           <th rowspan="2" class="sortable" data-k="pv">% of Trading<br>Value</th>
           <th colspan="4" class="gl">Outstanding Short Sale Volume (Shares)</th>
@@ -129,7 +129,7 @@ td.quad{text-align:left}
     <div><b>Sorting:</b> by Short Sale Value, largest first (click a column header to re-sort) · Blue columns = calculated columns</div>
     <div><b>% Change</b> = Closing Price vs the previous trading day's close (TradingView, SET:&lt;symbol&gt;)</div>
     <div><b>% of Trading Value</b> = Short Sale Value ÷ the security's total trading value that day (SET)</div>
-    <div><b>Z-Score (vs Prev 10D)</b> = (Short Sale Volume today − average of the previous 10 trading days) ÷ standard deviation (sample) of those 10 days; only days since 16 Nov 2026 are used, and a day with no short sale counts as 0 · "-" = fewer than 10 previous days of data yet, or the 10 days were all equal</div>
+    <div><b>Z-Score (10D incl. Today)</b> = (Short Sale Volume today − average of the last 10 trading days, today included) ÷ standard deviation (sample) of those 10 days; only days since 16 Nov 2026 are used, and a day with no short sale counts as 0 · with today inside the window the score stays within about ±2.85 · "-" = fewer than 10 days of data yet, or the 10 days were all equal</div>
     <div><b>Total T-1</b> = Outstanding Short Sale Volume at the end of the previous trading day · <b>Change (Shares) / Change (%)</b> = Total vs Total T-1 (New = no outstanding position on the previous day)</div>
     <div><b>Short Position Quadrant</b> (% Change × Outstanding Change): <b>Covering Rally</b> = price up, outstanding down · <b>Short Absorption</b> = price up, outstanding up · <b>Weak Demand</b> = price down, outstanding down · <b>Short Build Up</b> = price down, outstanding up · "-" = price or outstanding unchanged, or no data</div>
     <div><b>Days to Cover</b> =Outstanding Short Sale Volume (Total) ÷ average daily trading volume of the last 20 trading days, including that day (TradingView)</div>
@@ -234,7 +234,7 @@ async function load(d){
 
 function csv(){
   const hasPrev = !!DAY.prevDate;
-  const H = ["Rank","Symbol","Short Sale Volume (Shares)","Z-Score (vs Prev 10D)","Short Sale Value (Baht)","% of Trading Value","Outstanding Short Sale Volume Total T-1","Outstanding Short Sale Volume Total","Outstanding Change (Shares)","Outstanding Change (%)","Closing Price","% Change","Short Position Quadrant","Days to Cover"];
+  const H = ["Rank","Symbol","Short Sale Volume (Shares)","Z-Score (10D incl. Today)","Short Sale Value (Baht)","% of Trading Value","Outstanding Short Sale Volume Total T-1","Outstanding Short Sale Volume Total","Outstanding Change (Shares)","Outstanding Change (%)","Closing Price","% Change","Short Position Quadrant","Days to Cover"];
   const rows = [...document.querySelectorAll("#body tr")].length ? DAY.rows : [];
   const vis = [...document.querySelectorAll("#body td.sym")].map(td => td.textContent);
   const by = Object.fromEntries(rows.map(r => [r.s, r]));

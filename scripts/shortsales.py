@@ -36,7 +36,8 @@ UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
 PAGE = "https://www.set.or.th/th/market/statistics/short-sales/total-short-sales"
 ADV_N = 20
-Z_N = 10     # Z-score of short volume vs the previous Z_N trading days, only dates >= START (user rule 2026-11-27)
+Z_N = 10     # Z-score of short volume vs the last Z_N trading days INCLUDING the day itself, only dates >= START
+             # (user rules 2026-11-27 / 2026-11-30)
 START = date(2026, 11, 16)   # first date the dashboard shows (user rule 2026-11-27)
 
 FIELDS = {  # SET API name -> short key in our JSON
@@ -167,8 +168,8 @@ def r2(x, n=2):
 
 
 def zscore(today, hist):
-    """(today - mean) / sample stdev of the previous days' short volumes (0 when not shorted).
-    None when there is not enough history or the history is flat."""
+    """(today - mean) / sample stdev of the window's short volumes (0 when not shorted); the
+    window already contains today. None when there is not enough history or it is flat."""
     if len(hist) < Z_N:
         return None
     m = sum(hist) / len(hist)
@@ -190,7 +191,7 @@ def build_day(d, raw, prev_rows, bars, prev_tv=()):
         close, chg, adv = price_stats(bars.get(r["symbol"]), d)
         row["close"], row["chg"], row["adv20"] = close, r2(chg), r2(adv, 0)
         row["dtc"] = r2(tos / adv) if adv and tos else (0 if adv else None)
-        row["z10"] = zscore(row["tv"] or 0, [m.get(r["symbol"], 0) for m in prev_tv])
+        row["z10"] = zscore(row["tv"] or 0, [m.get(r["symbol"], 0) for m in prev_tv] + [row["tv"] or 0])
         rows.append(row)
     rows.sort(key=lambda x: -(x["val"] or 0))
     s = raw.get("summary") or {}
@@ -220,7 +221,14 @@ def main():
         lo, hi = (iso(x) for x in page_fetch("/api/set/shortsales/allowed-period"))
         print(f"SET allowed period {lo} .. {hi}; have {len(have)} dates (latest {max(have) if have else '-'})")
         today = datetime.now(ICT).date()
-        hol = holidays(page_fetch, lo, max(hi, today))
+        hol = holidays(page_fetch, lo - timedelta(days=150), max(hi, today) + timedelta(days=14))
+        # SET trading calendar for mapping TradingView's evening (DR night-session) bars; the data
+        # dates alone are not enough - the cloud only has dates >= START, which squashed older DR bars
+        cal, d = set(), lo - timedelta(days=150)
+        while d <= today + timedelta(days=14):
+            if d.weekday() < 5 and d not in hol:
+                cal.add(d)
+            d += timedelta(days=1)
         expect = today - timedelta(days=1)
         while expect.weekday() >= 5 or expect in hol:
             expect -= timedelta(days=1)
@@ -254,7 +262,7 @@ def main():
         raw = json.loads((raw_dir / f"{d}.json").read_text(encoding="utf-8"))
         symbols |= {r["symbol"] for r in raw["list"]["shortSales"]}
     print(f"TradingView bars: {len(symbols)} symbols x {n_bars}")
-    bars = bars_for(symbols, n_bars, all_dates)
+    bars = bars_for(symbols, n_bars, cal | set(all_dates))
 
     def tos_on(day):
         f = data / f"{day}.json"
@@ -268,7 +276,7 @@ def main():
     for d in todo:
         i = all_dates.index(d)
         prev_rows = tos_on(all_dates[i - 1]) if i > 0 else None
-        hist = [x for x in all_dates[:i] if x >= START][-Z_N:]
+        hist = [x for x in all_dates[:i] if x >= START][-(Z_N - 1):]   # + the day itself = Z_N
         prev_tv = [{k: v["tv"] or 0 for k, v in tos_on(x).items()} for x in hist]
         raw = json.loads((raw_dir / f"{d}.json").read_text(encoding="utf-8"))
         out = build_day(d, raw, prev_rows, bars, prev_tv)
