@@ -38,6 +38,8 @@ PAGE = "https://www.set.or.th/th/market/statistics/short-sales/total-short-sales
 ADV_N = 20
 Z_N = 10     # Z-score of short volume vs the last Z_N trading days INCLUDING the day itself, only dates >= START
              # (user rules 2026-11-27 / 2026-11-30)
+P_N = 5      # average short price = sum short value / sum short volume over the last P_N trading days INCLUDING
+             # the day itself, only dates >= START; None if fewer than P_N days (user rule 2026-12-01)
 START = date(2026, 11, 16)   # first date the dashboard shows (user rule 2026-11-27)
 
 FIELDS = {  # SET API name -> short key in our JSON
@@ -177,7 +179,7 @@ def zscore(today, hist):
     return r2((today - m) / sd) if sd else None
 
 
-def build_day(d, raw, prev_rows, bars, prev_tv=()):
+def build_day(d, raw, prev_rows, bars, prev_tv=(), prev_px=()):
     rows = []
     for r in raw["list"]["shortSales"]:
         row = {"s": r["symbol"]}
@@ -192,6 +194,11 @@ def build_day(d, raw, prev_rows, bars, prev_tv=()):
         row["close"], row["chg"], row["adv20"] = close, r2(chg), r2(adv, 0)
         row["dtc"] = r2(tos / adv) if adv and tos else (0 if adv else None)
         row["z10"] = zscore(row["tv"] or 0, [m.get(r["symbol"], 0) for m in prev_tv] + [row["tv"] or 0])
+        row["ap5"] = None
+        if len(prev_px) >= P_N - 1:
+            win = [m.get(r["symbol"], (0, 0)) for m in prev_px[-(P_N - 1):]] + [(row["tv"] or 0, row["val"] or 0)]
+            vol, val = sum(w[0] for w in win), sum(w[1] for w in win)
+            row["ap5"] = r2(val / vol, 4) if vol else None
         rows.append(row)
     rows.sort(key=lambda x: -(x["val"] or 0))
     s = raw.get("summary") or {}
@@ -267,10 +274,11 @@ def main():
     def tos_on(day):
         f = data / f"{day}.json"
         if f.exists():
-            return {r["s"]: {"tos": r.get("tos"), "tv": r.get("tv")}
+            return {r["s"]: {"tos": r.get("tos"), "tv": r.get("tv"), "val": r.get("val")}
                     for r in json.loads(f.read_text(encoding="utf-8"))["rows"]}
         praw = json.loads((raw_dir / f"{day}.json").read_text(encoding="utf-8"))
-        return {r["symbol"]: {"tos": r.get("totalShortPosition"), "tv": r.get("totalVolume")}
+        return {r["symbol"]: {"tos": r.get("totalShortPosition"), "tv": r.get("totalVolume"),
+                              "val": r.get("totalValue")}
                 for r in praw["list"]["shortSales"]}
 
     for d in todo:
@@ -278,8 +286,9 @@ def main():
         prev_rows = tos_on(all_dates[i - 1]) if i > 0 else None
         hist = [x for x in all_dates[:i] if x >= START][-(Z_N - 1):]   # + the day itself = Z_N
         prev_tv = [{k: v["tv"] or 0 for k, v in tos_on(x).items()} for x in hist]
+        prev_px = [{k: (v["tv"] or 0, v["val"] or 0) for k, v in tos_on(x).items()} for x in hist[-(P_N - 1):]]
         raw = json.loads((raw_dir / f"{d}.json").read_text(encoding="utf-8"))
-        out = build_day(d, raw, prev_rows, bars, prev_tv)
+        out = build_day(d, raw, prev_rows, bars, prev_tv, prev_px)
         out["prevDate"] = all_dates[i - 1].isoformat() if i > 0 else None
         priced = sum(1 for r in out["rows"] if r["chg"] is not None and r["val"])
         shorted = sum(1 for r in out["rows"] if r["val"])
